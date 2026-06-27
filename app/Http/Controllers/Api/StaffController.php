@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\UserResource;
+use App\Models\TeachingAssignment;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class StaffController extends Controller
+{
+    public function index(Request $request)
+    {
+        abort_unless($request->user()->isSchoolAdmin() || $request->user()->isSuperAdmin(), 403);
+        $staff = User::where('school_id', $request->user()->school_id)
+            ->whereIn('role', ['school_admin', 'teacher', 'accountant'])
+            ->orderBy('name')->get();
+        return UserResource::collection($staff);
+    }
+
+    public function store(Request $request)
+    {
+        abort_unless($request->user()->isSchoolAdmin() || $request->user()->isSuperAdmin(), 403);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'role' => ['required', 'in:school_admin,teacher,accountant'],
+            'subject' => ['nullable', 'string', 'max:80'],
+            'form_class' => ['nullable', 'string', 'max:40'],
+        ]);
+        // A random temp password; in production we'd email an invite to set it.
+        $data['password'] = Str::random(16);
+        $data['school_id'] = $request->user()->school_id;
+
+        $user = User::create($data);
+        return (new UserResource($user))->response()->setStatusCode(201);
+    }
+
+    public function update(Request $request, User $staff)
+    {
+        abort_unless($request->user()->isSchoolAdmin() || $request->user()->isSuperAdmin(), 403);
+        abort_unless($staff->school_id === $request->user()->school_id, 404); // no cross-tenant edits
+        $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:120'],
+            'role' => ['sometimes', 'in:school_admin,teacher,accountant'],
+            'subject' => ['nullable', 'string', 'max:80'],
+            'form_class' => ['nullable', 'string', 'max:40'],
+        ]);
+        $staff->update($data);
+        return new UserResource($staff);
+    }
+
+    /** Assign a teacher to teach a subject in a class they're already assigned to */
+    public function assignTeaching(Request $request)
+    {
+        abort_unless(
+            $request->user()->isSchoolAdmin() || $request->user()->isSuperAdmin(),
+            403
+        );
+
+        $data = $request->validate([
+            'teacher_id'   => ['required', 'integer', 'exists:users,id'],
+            'subject_id'   => ['required', 'integer', 'exists:subjects,id'],
+            'class_arm_id' => ['required', 'integer', 'exists:class_arms,id'],
+        ]);
+
+        // Confirm the subject has been assigned to this class first
+        $subjectInClass = \App\Models\ClassSubject::where('class_arm_id', $data['class_arm_id'])
+            ->where('subject_id', $data['subject_id'])
+            ->where('school_id', $request->user()->school_id)
+            ->exists();
+
+        if (! $subjectInClass) {
+            return response()->json([
+                'message' => 'This subject has not been assigned to the selected class. Assign the subject to the class first.',
+            ], 422);
+        }
+
+        $assignment = \App\Models\TeachingAssignment::firstOrCreate($data);
+
+        return response()->json(['data' => ['id' => $assignment->id]], 201);
+    }
+}

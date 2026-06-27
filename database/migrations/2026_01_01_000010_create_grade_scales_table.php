@@ -1,0 +1,25 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('grade_scales', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('school_id')->constrained()->cascadeOnDelete();
+            $table->string('grade');                 // A1, B2, ...
+            $table->unsignedTinyInteger('min');
+            $table->unsignedTinyInteger('max');
+            $table->string('remark')->nullable();
+            $table->timestamps();
+
+            $table->index('school_id');
+        });
+    }
+
+    public function down(): void { Schema::dropIfExists('grade_scales'); }
+};
