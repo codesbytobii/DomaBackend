@@ -82,4 +82,44 @@ class StaffController extends Controller
 
         return response()->json(['data' => ['id' => $assignment->id]], 201);
     }
+
+    /** List all teaching assignments for this school */
+public function teachingAssignments(Request $request)
+{
+    $assignments = \App\Models\TeachingAssignment::with([
+        'teacher:id,name',
+        'subject:id,name',
+        'classArm:id,label',
+    ])
+    ->where('school_id', $request->user()->school_id)
+    ->get();
+
+    return response()->json([
+        'data' => $assignments->map(fn ($a) => [
+            'id'           => $a->id,
+            'teacher_id'   => $a->teacher_id,
+            'teacher_name' => $a->teacher?->name,
+            'subject_id'   => $a->subject_id,
+            'subject_name' => $a->subject?->name,
+            'class_arm_id' => $a->class_arm_id,
+            'class_label'  => $a->classArm?->label,
+        ]),
+    ]);
+}
+
+/** Remove a teaching assignment */
+public function removeTeaching(Request $request, \App\Models\TeachingAssignment $assignment)
+{
+    abort_unless(
+        $request->user()->isSchoolAdmin() || $request->user()->isSuperAdmin(),
+        403
+    );
+
+    // Confirm it belongs to this school
+    abort_unless($assignment->school_id === $request->user()->school_id, 404);
+
+    $assignment->delete();
+
+    return response()->json(['data' => ['message' => 'Assignment removed.']]);
+}
 }

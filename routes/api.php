@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\ClassSubjectController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\StudentSkillController;
 
 /*
 | Middleware layers:
@@ -68,6 +69,15 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::patch('/students/{student}', [StudentController::class, 'update']);
         Route::delete('/students/{student}', [StudentController::class, 'destroy']);
 
+
+        // Skills and remarks
+        Route::get('/students/{student}/skills', [StudentSkillController::class, 'show']);
+        Route::post('/students/{student}/skills', [StudentSkillController::class, 'saveSkills']);
+        Route::post('/students/{student}/remarks', [StudentSkillController::class, 'saveRemarks']);
+
+        // Form teacher class overview
+        Route::get('/form-class', [StudentSkillController::class, 'formClassOverview']);
+
         // Classes & arms
         Route::get('/classes', [ClassArmController::class, 'index']);
         Route::post('/classes', [ClassArmController::class, 'store']);
@@ -87,8 +97,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/results', [ResultController::class, 'index']);
         Route::post('/results', [ResultController::class, 'bulkUpsert']);
         Route::post('/results/submit', [ResultController::class, 'submit']);
+        Route::get('/results/pending', [ResultController::class, 'pending']);
         Route::post('/results/approve', [ResultController::class, 'approve']);
         Route::get('/students/{student}/report-card', [ResultController::class, 'reportCard']);
+        Route::get('/results/class-cards', [ResultController::class, 'classReport']);
 
         // Fees
         Route::get('/invoices', [InvoiceController::class, 'index']);
@@ -110,12 +122,18 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         // Staff
         Route::get('/staff', [StaffController::class, 'index']);
         Route::post('/staff', [StaffController::class, 'store']);
-        Route::patch('/staff/{staff}', [StaffController::class, 'update']);
+        Route::get('/staff/teaching', [StaffController::class, 'teachingAssignments']);
         Route::post('/staff/teaching', [StaffController::class, 'assignTeaching']);
+        Route::delete('/staff/teaching/{assignment}', [StaffController::class, 'removeTeaching']);
+        Route::patch('/staff/{staff}', [StaffController::class, 'update']);
 
-        // Academic calendar
+        // Academic sessions & terms
         Route::get('/sessions', [SessionTermController::class, 'index']);
+        Route::post('/sessions', [SessionTermController::class, 'storeSession']);
+        Route::post('/sessions/{session}/terms', [SessionTermController::class, 'storeTerm']);
         Route::post('/terms/current', [SessionTermController::class, 'setCurrentTerm']);
+        Route::patch('/terms/{term}/open', [SessionTermController::class, 'openTerm']);
+        Route::patch('/terms/{term}/close', [SessionTermController::class, 'closeTerm']);
 
         // Settings
         Route::patch('/settings/school', [SettingsController::class, 'updateSchool']);
