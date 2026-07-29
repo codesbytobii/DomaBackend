@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PlatformSchoolResource;
 use App\Models\School;
 use App\Models\User;
+use App\Notifications\SetPasswordNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 class SchoolController extends Controller
@@ -43,7 +45,9 @@ class SchoolController extends Controller
             'owner_email' => ['required', 'email', 'unique:users,email'],
         ]);
 
-        $school = DB::transaction(function () use ($data) {
+        $owner = null;
+
+        $school = DB::transaction(function () use ($data, &$owner) {
             $school = School::create([
                 'name' => $data['name'],
                 'slug' => $data['subdomain'],
@@ -54,16 +58,23 @@ class SchoolController extends Controller
                 'trial_ends_at' => now()->addDays(14),
             ]);
 
-            User::create([
+            // Password is an unusable random string — the owner sets their real
+            // one via the invite link sent below.
+            $owner = User::create([
                 'school_id' => $school->id,
                 'name' => $data['owner_name'],
                 'email' => $data['owner_email'],
-                'password' => Str::random(16), // invite email would let them set it
+                'password' => Str::random(32),
                 'role' => 'school_admin',
             ]);
 
             return $school;
         });
+
+        // Sent after the transaction commits so we never email an invite for a
+        // school that ends up rolled back.
+        $token = Password::createToken($owner);
+        $owner->notify(new SetPasswordNotification($token, isInvite: true, schoolSlug: $school->subdomain));
 
         return (new PlatformSchoolResource($school))->response()->setStatusCode(201);
     }

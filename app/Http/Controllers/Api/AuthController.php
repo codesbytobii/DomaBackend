@@ -28,12 +28,36 @@ class AuthController extends Controller
     public function login(LoginRequest $request)
     {
         $user = User::where('email', $request->input('email'))->first();
+        $slug = $request->input('school_slug');
+
+        // Same generic message for every failure mode below — invalid
+        // credentials, wrong school, and a tenant user hitting the bare
+        // /login page all look identical from the outside. This is what
+        // makes the slug check actually strict rather than cosmetic: typing
+        // a valid OTHER school's correctly-spelled slug, or the platform
+        // login, with someone else's real credentials still fails here.
+        $invalid = fn () => throw ValidationException::withMessages([
+            'email' => ['Invalid email or password'],
+        ]);
 
         if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
-            // Same generic message whether the email or password is wrong.
-            throw ValidationException::withMessages([
-                'email' => ['Invalid email or password'],
-            ]);
+            $invalid();
+        }
+
+        if ($user->isSuperAdmin()) {
+            // Super Admin only ever logs in via the bare, non-tenant /login —
+            // never through a school's /{slug}/login page.
+            if ($slug) {
+                $invalid();
+            }
+        } else {
+            // Every tenant role (school_admin, teacher, parent, student,
+            // accountant) must log in through their own school's slug —
+            // the bare /login page is no longer valid for them, and neither
+            // is a different (even correctly-spelled) school's slug.
+            if (! $slug || ! $user->school || strtolower($slug) !== strtolower($user->school->subdomain)) {
+                $invalid();
+            }
         }
 
         $token = $user->createToken('web')->plainTextToken;

@@ -7,7 +7,9 @@ use App\Http\Controllers\Api\ClassArmController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\ParentController;
+use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\PublicSchoolController;
 use App\Http\Controllers\Api\PaystackWebhookController;
 use App\Http\Controllers\Api\Platform\SchoolController as PlatformSchoolController;
 use App\Http\Controllers\Api\Platform\StatsController as PlatformStatsController;
@@ -35,6 +37,14 @@ use App\Http\Controllers\Api\StudentSkillController;
 
 // Public
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+// Same two endpoints handle both the "forgot password" flow and the invite-set-password flow —
+// PasswordResetController::reset() doesn't care whether the token came from an invite or a
+// forgot-password request, it just validates it and sets the password either way.
+Route::post('/auth/forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:login');
+Route::post('/auth/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:login');
+// Used by the tenant-scoped login/forgot-password/set-password pages to
+// confirm a slug is real before rendering a form for it.
+Route::get('/public/schools/{slug}', [PublicSchoolController::class, 'show'])->middleware('throttle:login');
 Route::post('/webhooks/paystack', [PaystackWebhookController::class, 'handle'])->middleware('throttle:webhook');
 
 // Authenticated

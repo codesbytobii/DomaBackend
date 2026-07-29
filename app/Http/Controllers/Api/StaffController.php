@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\TeachingAssignment;
 use App\Models\User;
+use App\Notifications\SetPasswordNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 class StaffController extends Controller
@@ -30,11 +32,15 @@ class StaffController extends Controller
             'subject' => ['nullable', 'string', 'max:80'],
             'form_class' => ['nullable', 'string', 'max:40'],
         ]);
-        // A random temp password; in production we'd email an invite to set it.
-        $data['password'] = Str::random(16);
+        // Unusable random password — the real one is set via the invite link.
+        $data['password'] = Str::random(32);
         $data['school_id'] = $request->user()->school_id;
 
         $user = User::create($data);
+
+        $token = Password::createToken($user);
+        $user->notify(new SetPasswordNotification($token, isInvite: true, schoolSlug: $request->user()->school->subdomain));
+
         return (new UserResource($user))->response()->setStatusCode(201);
     }
 

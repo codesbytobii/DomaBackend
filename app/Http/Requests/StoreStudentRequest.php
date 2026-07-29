@@ -22,6 +22,9 @@ class StoreStudentRequest extends FormRequest
             'reg_number' => ['nullable', 'string', 'max:40'],
             'parent_name' => ['nullable', 'string', 'max:120'],
             'parent_phone' => ['nullable', 'string', 'max:40'],
+            // Required — this is where the parent's invite link is sent, so a
+            // student can't be created without a way to reach their guardian.
+            'parent_email' => ['required', 'email', 'max:160'],
         ];
     }
 }
