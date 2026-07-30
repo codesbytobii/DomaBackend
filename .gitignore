@@ -1,2 +1,4 @@
 .env
 .env.example
+/storage/framework/cache/*
+!/storage/framework/cache/.gitignore

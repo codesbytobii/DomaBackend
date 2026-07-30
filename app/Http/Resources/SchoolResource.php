@@ -15,6 +15,11 @@ class SchoolResource extends JsonResource
             'slug' => $this->slug,
             'subdomain' => $this->subdomain,
             'plan' => $this->plan,
+            // The current plan's module features — drives which nav items the
+            // frontend shows. The backend enforces this independently via
+            // EnsureModuleEnabled; this is just so the UI doesn't show a link
+            // that would 403.
+            'plan_features' => $this->subscriptionPlan?->features ?? [],
             'status' => $this->status,
             'motto' => $this->motto,
             'address' => $this->address,

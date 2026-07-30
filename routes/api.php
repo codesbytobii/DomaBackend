@@ -13,7 +13,7 @@ use App\Http\Controllers\Api\PublicSchoolController;
 use App\Http\Controllers\Api\PaystackWebhookController;
 use App\Http\Controllers\Api\Platform\SchoolController as PlatformSchoolController;
 use App\Http\Controllers\Api\Platform\StatsController as PlatformStatsController;
-use App\Http\Controllers\Api\Platform\SubscriptionController as PlatformSubscriptionController;
+use App\Http\Controllers\Api\Platform\SubscriptionPlanController as PlatformSubscriptionController;
 use App\Http\Controllers\Api\Platform\TemplateController as PlatformTemplateController;
 use App\Http\Controllers\Api\PromotionController;
 use App\Http\Controllers\Api\ResultController;
@@ -61,6 +61,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/schools/{school}', [PlatformSchoolController::class, 'show']);
         Route::patch('/schools/{school}/plan', [PlatformSchoolController::class, 'updatePlan']);
         Route::post('/schools/{school}/suspend', [PlatformSchoolController::class, 'suspend']);
+        Route::delete('/schools/{school}', [PlatformSchoolController::class, 'destroy']);
 
         Route::get('/subscriptions', [PlatformSubscriptionController::class, 'index']);
 
