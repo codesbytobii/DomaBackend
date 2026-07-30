@@ -13,7 +13,7 @@ use App\Http\Controllers\Api\PublicSchoolController;
 use App\Http\Controllers\Api\PaystackWebhookController;
 use App\Http\Controllers\Api\Platform\SchoolController as PlatformSchoolController;
 use App\Http\Controllers\Api\Platform\StatsController as PlatformStatsController;
-use App\Http\Controllers\Api\Platform\SubscriptionPlanController as PlatformSubscriptionController;
+use App\Http\Controllers\Api\Platform\SubscriptionPlanController;
 use App\Http\Controllers\Api\Platform\TemplateController as PlatformTemplateController;
 use App\Http\Controllers\Api\PromotionController;
 use App\Http\Controllers\Api\ResultController;
@@ -63,7 +63,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/schools/{school}/suspend', [PlatformSchoolController::class, 'suspend']);
         Route::delete('/schools/{school}', [PlatformSchoolController::class, 'destroy']);
 
-        Route::get('/subscriptions', [PlatformSubscriptionController::class, 'index']);
+        Route::get('/subscription-plans', [SubscriptionPlanController::class, 'index']);
+        Route::post('/subscription-plans', [SubscriptionPlanController::class, 'store']);
+        Route::patch('/subscription-plans/{subscriptionPlan}', [SubscriptionPlanController::class, 'update']);
+        Route::delete('/subscription-plans/{subscriptionPlan}', [SubscriptionPlanController::class, 'destroy']);
 
         Route::get('/templates', [PlatformTemplateController::class, 'index']);
         Route::post('/templates', [PlatformTemplateController::class, 'store']);
@@ -105,30 +108,38 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/promotions/{class}/run', [PromotionController::class, 'run']);
 
         // Results
-        Route::get('/results', [ResultController::class, 'index']);
-        Route::post('/results', [ResultController::class, 'bulkUpsert']);
-        Route::post('/results/submit', [ResultController::class, 'submit']);
-        Route::get('/results/pending', [ResultController::class, 'pending']);
-        Route::post('/results/approve', [ResultController::class, 'approve']);
-        Route::get('/students/{student}/report-card', [ResultController::class, 'reportCard']);
-        Route::get('/results/class-cards', [ResultController::class, 'classReport']);
+        Route::middleware('module:results')->group(function () {
+            Route::get('/results', [ResultController::class, 'index']);
+            Route::post('/results', [ResultController::class, 'bulkUpsert']);
+            Route::post('/results/submit', [ResultController::class, 'submit']);
+            Route::get('/results/pending', [ResultController::class, 'pending']);
+            Route::post('/results/approve', [ResultController::class, 'approve']);
+            Route::get('/students/{student}/report-card', [ResultController::class, 'reportCard']);
+            Route::get('/results/class-cards', [ResultController::class, 'classReport']);
+        });
 
         // Fees
-        Route::get('/invoices', [InvoiceController::class, 'index']);
-        Route::get('/invoices/summary', [InvoiceController::class, 'summary']);
-        Route::get('/invoices/{invoice}', [InvoiceController::class, 'show']);
-        Route::post('/invoices/{invoice}/payments', [InvoiceController::class, 'recordPayment']); // admin manual
-        Route::post('/invoices/{invoice}/pay', [PaymentController::class, 'initialize']);          // parent online
+        Route::middleware('module:fees')->group(function () {
+            Route::get('/invoices', [InvoiceController::class, 'index']);
+            Route::get('/invoices/summary', [InvoiceController::class, 'summary']);
+            Route::get('/invoices/{invoice}', [InvoiceController::class, 'show']);
+            Route::post('/invoices/{invoice}/payments', [InvoiceController::class, 'recordPayment']); // admin manual
+            Route::post('/invoices/{invoice}/pay', [PaymentController::class, 'initialize']);          // parent online
+            Route::get('/students/{student}/invoices', [InvoiceController::class, 'forStudent']);
+        });
 
         // Attendance
-        Route::post('/attendance', [AttendanceController::class, 'mark']);
-        Route::get('/attendance/summary', [AttendanceController::class, 'summary']);
-        Route::get('/students/{student}/attendance', [AttendanceController::class, 'studentHistory']);
-        Route::get('/students/{student}/invoices', [InvoiceController::class, 'forStudent']);
+        Route::middleware('module:attendance')->group(function () {
+            Route::post('/attendance', [AttendanceController::class, 'mark']);
+            Route::get('/attendance/summary', [AttendanceController::class, 'summary']);
+            Route::get('/students/{student}/attendance', [AttendanceController::class, 'studentHistory']);
+        });
 
         // Communication
-        Route::get('/announcements', [AnnouncementController::class, 'index']);
-        Route::post('/announcements', [AnnouncementController::class, 'store']);
+        Route::middleware('module:communication')->group(function () {
+            Route::get('/announcements', [AnnouncementController::class, 'index']);
+            Route::post('/announcements', [AnnouncementController::class, 'store']);
+        });
 
         // Staff
         Route::get('/staff', [StaffController::class, 'index']);
@@ -158,7 +169,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/dashboard/teacher', [DashboardController::class, 'teacher']);
 
         // Parent portal
-        Route::get('/children', [ParentController::class, 'children']);
+        Route::middleware('module:parent_portal')->group(function () {
+            Route::get('/children', [ParentController::class, 'children']);
+        });
 
         // Class subjects
         Route::get('/classes/{class}/subjects', [ClassSubjectController::class, 'index']);
