@@ -14,6 +14,7 @@ use App\Models\Result;
 use App\Models\School;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\SubscriptionPlan;
 use App\Models\TeachingAssignment;
 use App\Models\Term;
 use App\Models\User;
@@ -44,10 +45,27 @@ class DemoSeeder extends Seeder
         /* ---- Super Admin ---- */
         User::create(['name' => 'Tobi (Platform)', 'email' => 'admin@sembly.com', 'password' => 'sembly2025', 'role' => 'super_admin']);
 
+        /* ---- Starter subscription plan catalog (super_admin can edit/replace these) ---- */
+        $starterPlan = SubscriptionPlan::create([
+            'name' => 'Starter', 'mrr' => 35000,
+            'description' => 'For small nursery/primary schools under 300 students.',
+            'features' => ['results', 'attendance'],
+        ]);
+        $suitePlan = SubscriptionPlan::create([
+            'name' => 'School Suite', 'mrr' => 90000,
+            'description' => 'Most popular — for mid-size private schools.',
+            'features' => ['results', 'fees', 'attendance', 'timetable', 'parent_portal', 'communication'],
+        ]);
+        SubscriptionPlan::create([
+            'name' => 'Full School', 'mrr' => 150000,
+            'description' => 'All modules, for large schools or school groups.',
+            'features' => array_keys(\App\Http\Controllers\Api\Platform\SubscriptionPlanController::MODULES),
+        ]);
+
         /* ---- Greenfield Academy + people ---- */
         $school = School::create([
             'name' => 'Greenfield Academy', 'slug' => 'greenfield', 'subdomain' => 'greenfield',
-            'plan' => 'School Suite', 'status' => 'active', 'mrr' => 90000,
+            'plan' => $suitePlan->name, 'subscription_plan_id' => $suitePlan->id, 'status' => 'active', 'mrr' => $suitePlan->mrr,
             'email' => 'hello@greenfield.edu.ng', 'address' => '14 Awolowo Road, Ikoyi, Lagos',
             'motto' => 'Knowledge · Character · Service', 'default_template_id' => 'classic',
             'renews_at' => now()->addMonths(1),
