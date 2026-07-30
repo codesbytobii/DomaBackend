@@ -20,6 +20,10 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiting();
         $this->configureGates();
+
+        if (env('APP_ENV') == 'production') {
+            $this->app['request']->server->set('HTTPS', true); // or $url->forceScheme('https');
+}
     }
 
     private function configureRateLimiting(): void
