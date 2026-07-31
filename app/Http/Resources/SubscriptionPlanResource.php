@@ -14,6 +14,8 @@ class SubscriptionPlanResource extends JsonResource
             'name' => $this->name,
             'description' => $this->description,
             'mrr' => $this->mrr,
+            'billing_cycle' => $this->billing_cycle,
+            'monthly_equivalent' => $this->monthlyEquivalent(),
             'features' => $this->features ?? [],
             'is_active' => $this->is_active,
             'schools_count' => $this->when(isset($this->schools_count), fn () => $this->schools_count),

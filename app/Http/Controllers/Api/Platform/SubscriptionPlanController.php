@@ -68,7 +68,7 @@ class SubscriptionPlanController extends Controller
             ]);
         }
 
-        $subscriptionPlan->delete();
+        SubscriptionPlan::destroy($subscriptionPlan->id);
         return response()->json(['data' => ['message' => 'Plan deleted']]);
     }
 

@@ -43,12 +43,16 @@ class SchoolController extends Controller
             // Platform > Subscriptions — no more typing a plan name/price
             // in fresh at onboarding time.
             'subscription_plan_id' => ['required', 'exists:subscription_plans,id'],
-            'trial_days' => ['nullable', 'integer', 'min:0', 'max:365'],
+            // Number of billing cycles this term runs for — e.g. an annual
+            // plan with duration=2 runs for 2 years. Replaces the old fixed
+            // 14-day trial, which nothing actually enforced anyway.
+            'duration' => ['required', 'integer', 'min:1', 'max:60'],
             'owner_name' => ['required', 'string', 'max:120'],
             'owner_email' => ['required', 'email', 'unique:users,email'],
         ]);
 
         $plan = SubscriptionPlan::findOrFail($data['subscription_plan_id']);
+        $months = $plan->cycleMonths() * $data['duration'];
 
         // Returning both records from the transaction (instead of assigning
         // $owner by reference from inside the closure) keeps them typed as
@@ -56,7 +60,7 @@ class SchoolController extends Controller
         // possibly becoming an object — which is what triggered the
         // "Expected type object, found null" warning on $owner->notify(...)
         // below.
-        [$school, $owner] = DB::transaction(function () use ($data, $plan) {
+        [$school, $owner] = DB::transaction(function () use ($data, $plan, $months) {
             $school = School::create([
                 'name' => $data['name'],
                 'slug' => $data['subdomain'],
@@ -67,8 +71,11 @@ class SchoolController extends Controller
                 'plan' => $plan->name,
                 'mrr' => $plan->mrr,
                 'subscription_plan_id' => $plan->id,
-                'status' => 'trial',
-                'trial_ends_at' => now()->addDays($data['trial_days'] ?? 14),
+                // No more trial status — a school onboarded here has an
+                // actual agreed term (duration x billing cycle), not an
+                // unenforced free trial.
+                'status' => 'active',
+                'renews_at' => now()->addMonths($months),
             ]);
 
             // Password is an unusable random string — the owner sets their real
@@ -93,24 +100,29 @@ class SchoolController extends Controller
     }
 
     /**
-     * Reassigns a school to a different catalog plan. Like onboarding, this
-     * picks from the catalog rather than accepting a free-form name/price —
-     * plan creation happens once, in the catalog, not per school.
+     * Reassigns a school to a different catalog plan and/or a new term
+     * length. Like onboarding, this picks from the catalog rather than
+     * accepting a free-form name/price — plan creation happens once, in the
+     * catalog, not per school. This is also how a school on the old
+     * trial status gets moved onto a real term: picking a plan + duration
+     * here always sets status to active with a computed renews_at.
      */
     public function updatePlan(Request $request, School $school)
     {
         $data = $request->validate([
             'subscription_plan_id' => ['required', 'exists:subscription_plans,id'],
-            'renews_at' => ['nullable', 'date'],
+            'duration' => ['required', 'integer', 'min:1', 'max:60'],
         ]);
 
         $plan = SubscriptionPlan::findOrFail($data['subscription_plan_id']);
+        $months = $plan->cycleMonths() * $data['duration'];
 
         $school->update([
             'subscription_plan_id' => $plan->id,
             'plan' => $plan->name,
             'mrr' => $plan->mrr,
-            'renews_at' => $data['renews_at'] ?? $school->renews_at,
+            'status' => $school->status === 'suspended' ? 'suspended' : 'active',
+            'renews_at' => now()->addMonths($months),
         ]);
 
         return new PlatformSchoolResource($school);
@@ -137,8 +149,8 @@ class SchoolController extends Controller
     public function destroy(School $school)
     {
         DB::transaction(function () use ($school) {
-            $school->users()->delete();
-            $school->delete();
+            $school->users()->update(['school_id' => null]);
+            School::destroy($school->getKey());
         });
 
         return response()->json(['data' => ['message' => 'School deleted']]);

@@ -47,18 +47,18 @@ class DemoSeeder extends Seeder
 
         /* ---- Starter subscription plan catalog (super_admin can edit/replace these) ---- */
         $starterPlan = SubscriptionPlan::create([
-            'name' => 'Starter', 'mrr' => 35000,
+            'name' => 'Starter', 'mrr' => 35000, 'billing_cycle' => 'monthly',
             'description' => 'For small nursery/primary schools under 300 students.',
             'features' => ['results', 'attendance'],
         ]);
         $suitePlan = SubscriptionPlan::create([
-            'name' => 'School Suite', 'mrr' => 90000,
+            'name' => 'School Suite', 'mrr' => 90000, 'billing_cycle' => 'monthly',
             'description' => 'Most popular — for mid-size private schools.',
             'features' => ['results', 'fees', 'attendance', 'timetable', 'parent_portal', 'communication'],
         ]);
         SubscriptionPlan::create([
-            'name' => 'Full School', 'mrr' => 150000,
-            'description' => 'All modules, for large schools or school groups.',
+            'name' => 'Full School (Annual)', 'mrr' => 1500000, 'billing_cycle' => 'annual',
+            'description' => 'All modules, for large schools or school groups. Billed yearly.',
             'features' => array_keys(\App\Http\Controllers\Api\Platform\SubscriptionPlanController::MODULES),
         ]);
 
