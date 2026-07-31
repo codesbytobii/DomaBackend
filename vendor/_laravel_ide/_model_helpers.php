@@ -5508,6 +5508,7 @@ namespace App\Models {
      * @property \Illuminate\Support\Carbon|null $created_at
      * @property boolean $is_active
      * @property array|null $features
+     * @property string $billing_cycle
      * @property mixed $mrr
      * @property string|null $description
      * @property string $name
@@ -5518,6 +5519,7 @@ namespace App\Models {
      * @method static \Illuminate\Database\Eloquent\Builder<SubscriptionPlan>|SubscriptionPlan whereName($value)
      * @method static \Illuminate\Database\Eloquent\Builder<SubscriptionPlan>|SubscriptionPlan whereDescription($value)
      * @method static \Illuminate\Database\Eloquent\Builder<SubscriptionPlan>|SubscriptionPlan whereMrr($value)
+     * @method static \Illuminate\Database\Eloquent\Builder<SubscriptionPlan>|SubscriptionPlan whereBillingCycle($value)
      * @method static \Illuminate\Database\Eloquent\Builder<SubscriptionPlan>|SubscriptionPlan whereFeatures($value)
      * @method static \Illuminate\Database\Eloquent\Builder<SubscriptionPlan>|SubscriptionPlan whereIsActive($value)
      * @method static \Illuminate\Database\Eloquent\Builder<SubscriptionPlan>|SubscriptionPlan whereCreatedAt($value)
@@ -6527,7 +6529,8 @@ namespace App\Models {
      * @property \Illuminate\Support\Carbon|null $updated_at
      * @property \Illuminate\Support\Carbon|null $created_at
      * @property string|null $remember_token
-     * @property boolean $password_changed
+     * @property bool $password_changed
+     * @property string|null $staff_number
      * @property string $role
      * @property string $password
      * @property \Illuminate\Support\Carbon|null $email_verified_at
@@ -6551,6 +6554,7 @@ namespace App\Models {
      * @method static \Illuminate\Database\Eloquent\Builder<User>|User whereEmailVerifiedAt($value)
      * @method static \Illuminate\Database\Eloquent\Builder<User>|User wherePassword($value)
      * @method static \Illuminate\Database\Eloquent\Builder<User>|User whereRole($value)
+     * @method static \Illuminate\Database\Eloquent\Builder<User>|User whereStaffNumber($value)
      * @method static \Illuminate\Database\Eloquent\Builder<User>|User wherePasswordChanged($value)
      * @method static \Illuminate\Database\Eloquent\Builder<User>|User whereRememberToken($value)
      * @method static \Illuminate\Database\Eloquent\Builder<User>|User whereCreatedAt($value)

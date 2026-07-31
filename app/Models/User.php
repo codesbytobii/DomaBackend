@@ -18,16 +18,15 @@ class User extends Authenticatable
     use HasApiTokens, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'password', 'role', 'school_id',
+        'name', 'email', 'password', 'role', 'staff_number', 'school_id',
         'phone', 'subject', 'form_class', 'avatar_url',
-        'password_changed',
     ];
 
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
     {
-        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'password_changed' => 'boolean'];
+        return ['email_verified_at' => 'datetime', 'password' => 'hashed'];
     }
 
     public function school(): BelongsTo { return $this->belongsTo(School::class); }
@@ -52,13 +51,5 @@ class User extends Authenticatable
             ->where('subject_id', $subjectId)
             ->where('class_arm_id', $classArmId)
             ->exists();
-    }
-
-    public static function generateTempPassword(): string
-    {
-        $words = ['Doma', 'School', 'Learn', 'Grade', 'Class', 'Term'];
-        $word  = $words[array_rand($words)];
-        $nums  = str_pad(rand(1000, 9999), 4, '0', STR_PAD_LEFT);
-        return $word . $nums;
     }
 }

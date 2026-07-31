@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Models\School;
 use App\Models\TeachingAssignment;
 use App\Models\User;
 use App\Notifications\SetPasswordNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
@@ -36,7 +38,19 @@ class StaffController extends Controller
         $data['password'] = Str::random(32);
         $data['school_id'] = $request->user()->school_id;
 
-        $user = User::create($data);
+        $user = DB::transaction(function () use ($data) {
+            // Row-lock the school for the duration of this transaction so two
+            // staff created at the same moment can't both compute the same
+            // "next" number — the second request waits for the first to
+            // commit, then counts again and gets the next one up.
+            School::whereKey($data['school_id'])->lockForUpdate()->first();
+
+            $existing = User::where('school_id', $data['school_id'])
+                ->whereNotNull('staff_number')->count();
+            $data['staff_number'] = sprintf('STF/%d/%03d', now()->year, $existing + 1);
+
+            return User::create($data);
+        });
 
         $token = Password::createToken($user);
         $user->notify(new SetPasswordNotification($token, isInvite: true, schoolSlug: $request->user()->school->subdomain));
